@@ -1,0 +1,31 @@
+# Signing key and its passwords: never commit (back them up privately)
+*.jks
+*.keystore
+keystore.properties
+
+# Machine-specific
+local.properties
+.env
+*.local.json
+
+# Build output
+.gradle/
+build/
+android/app/build/
+android/.kotlin/
+dist/
+*.apk
+*.aab
+
+# Node
+node_modules/
+
+# Not ours to publish: the official Claude app pulled from a phone
+Claude.apk
+
+# Editors / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Claude Auto</string>
+    <string name="car_app_fullscreen_label">Claude Auto (full screen)</string>
+    <string name="notif_channel">PC connection</string>
+    <string name="notif_connected">Connected to %1$s</string>
+    <string name="notif_waiting">Waiting for the PC…</string>
+</resources>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Auto · Pair your phone</title>
+<style>
+  :root { --navy:#0b1430; --deep:#060b1d; --terra:#dd775b; --snow:#eef3ff; --muted:#8ea0c8; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; font-family: "Segoe UI", system-ui, sans-serif; color:var(--snow);
+    background: radial-gradient(ellipse at 50% -20%, #22346b 0%, var(--navy) 45%, var(--deep) 100%); overflow-x:hidden; }
+  canvas#snow { position:fixed; inset:0; pointer-events:none; }
+  main { position:relative; max-width:920px; margin:0 auto; padding:48px 24px; display:grid; grid-template-columns: 1fr 1fr; gap:40px; align-items:center; }
+  h1 { font-size:34px; margin:0 0 6px; letter-spacing:-0.5px; }
+  h1 span { color:var(--terra); }
+  p { color:var(--muted); line-height:1.5; }
+  .card { background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:20px; padding:24px; backdrop-filter: blur(6px); }
+  .qr { background:#fff; border-radius:16px; padding:14px; width:100%; max-width:360px; display:block; margin:0 auto; image-rendering:pixelated; }
+  .code { font: 700 52px/1 "Cascadia Mono", Consolas, monospace; letter-spacing:8px; color:#fff; text-align:center; margin:8px 0 4px; }
+  .row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.07); font-size:14px; }
+  .row b { color:#fff; font-weight:600; text-align:right; }
+  button { background:var(--terra); color:#fff; border:0; border-radius:12px; padding:10px 16px; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; border:1px solid rgba(255,255,255,0.2); }
+  .devices div { display:flex; justify-content:space-between; align-items:center; padding:6px 0; }
+  .ok { color:#7fe3a4 } .warn { color:#ffcc66 }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<main>
+  <section>
+    <h1>Claude <span>Auto</span></h1>
+    <p>Open the Claude Auto app on your phone → <b>Pair with PC</b> → <b>Scan QR</b>. Or type the 6-digit code and one of the addresses below. The phone checks the certificate code shown here.</p>
+    <div class="card">
+      <div class="code" id="code">······</div>
+      <p style="text-align:center;margin:0 0 12px" id="expires"></p>
+      <div class="row"><span>PC</span><b id="host"></b></div>
+      <div class="row"><span>Addresses</span><b id="hosts"></b></div>
+      <div class="row"><span>Port</span><b id="port"></b></div>
+      <div class="row"><span>Certificate</span><b id="fp"></b></div>
+      <div class="row"><span>Project</span><b id="project"></b></div>
+      <div class="row"><span>Claude Code</span><b id="claude"></b></div>
+      <div class="row"><span>Connected now</span><b id="connected"></b></div>
+      <div class="row"><span>Mobile data</span><b id="remote"></b></div>
+      <div style="margin-top:14px;display:flex;gap:10px"><button id="rotate">New code</button></div>
+    </div>
+  </section>
+  <section>
+    <img class="qr" id="qr" alt="Pairing QR code">
+    <div class="card devices" style="margin-top:20px">
+      <b>Paired devices</b>
+      <div id="devices"><p>None yet.</p></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+async function refresh() {
+  const r = await fetch('/pair.json', { cache: 'no-store' }); const d = await r.json();
+  $('code').textContent = d.code.slice(0,3) + ' ' + d.code.slice(3);
+  $('expires').textContent = 'Valid until ' + new Date(d.expires).toLocaleTimeString();
+  $('host').textContent = d.hostname; $('hosts').textContent = d.hosts.join(', ') || 'no network';
+  $('port').textContent = d.port; $('fp').textContent = d.fingerprint; $('project').textContent = d.projectDir || 'not set';
+  $('qr').src = d.qr; $('connected').textContent = d.connected;
+  $('claude').innerHTML = d.status.authProblem ? '<span class="warn">Not signed in — run claude, then /login</span>' : '<span class="ok">Ready</span>';
+  const ra = d.remoteAccess || {};
+  $('remote').textContent = ra.state === 'up' ? 'Ready (Cloudflare tunnel)' : ra.state === 'missing' ? 'Install cloudflared to enable' : ra.state === 'off' ? 'Off' : (ra.state || '') + (ra.detail ? ' - ' + ra.detail : '');
+  $('devices').innerHTML = d.devices.length ? d.devices.map(v => `<div><span>${v.name.replace(/</g,'&lt;')}<br><small style="color:var(--muted)">last seen ${new Date(v.lastSeen).toLocaleString()}</small></span><button class="ghost" data-id="${v.id}">Remove</button></div>`).join('') : '<p>None yet.</p>';
+  document.querySelectorAll('[data-id]').forEach(b => b.onclick = async () => { if (confirm('Remove this device? It will need to pair again.')) { await fetch('/devices/' + b.dataset.id + '/remove', { method:'POST' }); refresh(); } });
+}
+$('rotate').onclick = async () => { await fetch('/rotate', { method: 'POST' }); refresh(); };
+refresh(); setInterval(refresh, 5000);
+// pixel snow
+const c = $('snow'), x = c.getContext('2d'); let flakes = [];
+function size() { c.width = innerWidth; c.height = innerHeight; flakes = Array.from({ length: 90 }, () => ({ x: Math.random()*c.width, y: Math.random()*c.height, s: 2 + (Math.random()*3|0), v: 0.4 + Math.random()*0.9 })); }
+addEventListener('resize', size); size();
+(function tick(){ x.clearRect(0,0,c.width,c.height); x.fillStyle='rgba(238,243,255,0.8)';
+  for (const f of flakes) { f.y += f.v; f.x += Math.sin(f.y/40)*0.3; if (f.y > c.height) { f.y = -4; f.x = Math.random()*c.width; } x.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s); }
+  requestAnimationFrame(tick); })();
+</script>
+</body>
+</html>
