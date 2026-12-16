@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
     private fun askPermissions() {
         val wanted = buildList {
             add(Manifest.permission.RECORD_AUDIO)
+            add(CAR_SPEED) // lets Android Auto share the car's speed (Claude's driving reactions)
             if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
         }.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
         if (wanted.isNotEmpty()) permissions.launch(wanted.toTypedArray())
@@ -144,3 +145,5 @@ private fun Root(activity: MainActivity) {
         }
     }
 }
+
+private const val CAR_SPEED = "com.google.android.gms.permission.CAR_SPEED"

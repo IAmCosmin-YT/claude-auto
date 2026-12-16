@@ -125,6 +125,7 @@ class ClaudeAutoApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.claudeauto.core.CarDiag.init(this)
         graph = AppGraph(this)
         graph.applyCarLayout(graph.settings.value.carLayout)
     }

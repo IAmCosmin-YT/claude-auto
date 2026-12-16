@@ -95,6 +95,8 @@ fun SettingsScreen() {
             }
         }
 
+        CarVoiceCard()
+
         Card(title = "Diagnostics") {
             Button(onClick = {
                 diagError = ""
@@ -257,6 +259,48 @@ private fun VoicePicker(current: String, language: SpeechLanguage, onPick: (Stri
                 DropdownMenuItem(text = { Column { Text(v.name, fontSize = 13.sp); Text(tag, fontSize = 11.sp, color = C.Muted) } }, onClick = { onPick(v.name); open = false })
             }
             if (voices.isEmpty()) DropdownMenuItem(text = { Text("No ${language.label} voices installed — add one in Android TTS settings") }, onClick = { open = false })
+        }
+    }
+}
+
+
+/** Car microphone and speed sensor: permissions, last results, a streamed-dictation test and the log. */
+@Composable
+private fun CarVoiceCard() {
+    val context = LocalContext.current
+    val g = context.graph
+    val speed by com.claudeauto.core.CarDiag.speed.collectAsState()
+    val mic by com.claudeauto.core.CarDiag.mic.collectAsState()
+    val log by com.claudeauto.core.CarDiag.log.collectAsState()
+    val voice by g.voice.ui.collectAsState()
+    var refresh by remember { mutableStateOf(0) }
+    val activity = context as? androidx.activity.ComponentActivity
+    fun granted(p: String) = androidx.core.content.ContextCompat.checkSelfPermission(context, p) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { refresh++ }
+    Card(title = "Car voice & speed") {
+        refresh.let { }
+        val micOk = granted(android.Manifest.permission.RECORD_AUDIO)
+        val speedOk = granted("com.google.android.gms.permission.CAR_SPEED")
+        KeyValue("Microphone permission", if (micOk) "allowed" else "off", if (micOk) C.Green else C.Red)
+        KeyValue("Car speed permission", if (speedOk) "allowed" else "off", if (speedOk) C.Green else C.Red)
+        if (!micOk || !speedOk) {
+            Button(onClick = { ask.launch(arrayOf(android.Manifest.permission.RECORD_AUDIO, "com.google.android.gms.permission.CAR_SPEED")) }) { Text("Allow microphone and car speed") }
+            if (activity == null) Text("Open this screen from the Claude Auto app to allow them.", color = C.Muted, fontSize = 12.sp)
+        }
+        KeyValue("Speed sensor", speed)
+        KeyValue("Last dictation", mic)
+        Spacer(Modifier.height(6.dp))
+        OutlinedButton(onClick = { g.voice.listen(null, pipeTest = true) }, enabled = micOk) {
+            Text(if (voice.phase == com.claudeauto.voice.VoicePhase.LISTENING) "Listening… speak now" else "Test the car's dictation path on the phone")
+        }
+        Text("Streams the phone microphone to the speech service exactly the way the car microphone is streamed. " +
+            "If this works but the car doesn't, the car isn't sending audio.", color = C.Muted, fontSize = 12.sp)
+        if (voice.text.isNotBlank()) Text("Heard: ${voice.text}", fontSize = 13.sp)
+        if (voice.error.isNotBlank()) Text(voice.error, color = C.Gold, fontSize = 13.sp)
+        if (log.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text("Recent car log", color = C.Muted, fontSize = 12.sp)
+            log.takeLast(14).forEach { Text(it, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = C.Muted) }
         }
     }
 }

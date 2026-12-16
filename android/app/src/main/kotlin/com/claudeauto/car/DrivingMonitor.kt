@@ -1,6 +1,8 @@
 package com.claudeauto.car
 
+import android.content.pm.PackageManager
 import androidx.car.app.CarContext
+import com.claudeauto.core.CarDiag
 import androidx.car.app.hardware.CarHardwareManager
 import androidx.car.app.hardware.common.CarValue
 import androidx.car.app.hardware.common.OnCarDataAvailableListener
@@ -38,8 +40,10 @@ class DrivingMonitor(private val carContext: CarContext) : DefaultLifecycleObser
     private var carInfo: CarInfo? = null
 
     private val listener = OnCarDataAvailableListener<Speed> { speed ->
-        val v = speed.rawSpeedMetersPerSecond.takeIf { it.status == CarValue.STATUS_SUCCESS }?.value
+        val raw = speed.rawSpeedMetersPerSecond
+        val v = raw.takeIf { it.status == CarValue.STATUS_SUCCESS }?.value
         speedKnown = v != null
+        CarDiag.speedState(if (v != null) "receiving speed" else "car reports speed as ${statusName(raw.status)}")
         if (v != null) {
             val now = android.os.SystemClock.elapsedRealtime()
             val mps = abs(v)
@@ -56,16 +60,36 @@ class DrivingMonitor(private val carContext: CarContext) : DefaultLifecycleObser
     }
 
     override fun onCreate(owner: LifecycleOwner) {
-        if (carContext.carAppApiLevel < CarAppApiLevels.LEVEL_3) return
+        if (carContext.carAppApiLevel < CarAppApiLevels.LEVEL_3) { CarDiag.speedState("car API ${carContext.carAppApiLevel} has no speed data"); return }
+        if (ContextCompat.checkSelfPermission(carContext, CAR_SPEED) == PackageManager.PERMISSION_GRANTED) { register(); return }
+        CarDiag.speedState("waiting for the car speed permission")
+        // Shows Android Auto's own prompt (it may ask you to confirm on the phone).
+        runCatching {
+            carContext.requestPermissions(listOf(CAR_SPEED)) { granted, _ ->
+                if (CAR_SPEED in granted) register() else CarDiag.speedState("car speed permission refused")
+            }
+        }.onFailure { CarDiag.speedState("could not ask for the speed permission: ${it.message}") }
+    }
+
+    private fun register() {
+        if (carInfo != null) return
         try {
             val info = carContext.getCarService(CarHardwareManager::class.java).carInfo
             info.addSpeedListener(ContextCompat.getMainExecutor(carContext), listener)
             carInfo = info
+            CarDiag.speedState("listening for speed")
         } catch (e: SecurityException) {
-            // CAR_SPEED not granted by the host: keep the fail-safe default.
-        } catch (e: IllegalStateException) {
-            // No hardware manager on this host.
+            CarDiag.speedState("speed permission missing (${e.message})")
+        } catch (e: Exception) {
+            CarDiag.speedState("no speed sensor on this host: ${e.message}")
         }
+    }
+
+    private fun statusName(status: Int) = when (status) {
+        CarValue.STATUS_UNAVAILABLE -> "unavailable"
+        CarValue.STATUS_UNIMPLEMENTED -> "not supported"
+        CarValue.STATUS_UNKNOWN -> "unknown"
+        else -> "status $status"
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
@@ -73,5 +97,8 @@ class DrivingMonitor(private val carContext: CarContext) : DefaultLifecycleObser
         carInfo = null
     }
 
-    private companion object { const val MOVING_MPS = 0.5f }
+    private companion object {
+        const val MOVING_MPS = 0.5f
+        const val CAR_SPEED = "com.google.android.gms.permission.CAR_SPEED"
+    }
 }

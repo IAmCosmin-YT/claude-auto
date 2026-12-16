@@ -77,6 +77,22 @@ Fix in 1.0.1:
 
 1.0.1 still needs a drive to confirm.
 
+## Car voice and speed, 15–16 Dec 2026 (1.0.2 to 1.0.4)
+
+Reported from the car: dictation heard nothing, music kept playing after the mic button, and the driving reactions never showed.
+
+| Problem | Cause | Fix |
+|---|---|---|
+| Speed never picked up | The app never asked for the `CAR_SPEED` runtime permission | 1.0.2 asks for it on the phone and in the car. On the phone it now shows as granted |
+| Music kept playing | Audio focus wasn't always taken for dictation | 1.0.2 takes exclusive voice focus for every dictation and releases it afterwards |
+| Streamed (car) dictation crashed: `Bad file descriptor` | The audio pipe's read end was closed before the speech service received it (the hand-over is asynchronous) | 1.0.3 keeps it open until the recognizer is ready or the session ends |
+| Dictation gave up after ~1.7 s | Silence-length extras also count the silence *before* speaking | 1.0.4 removes them; the app's own end-of-speech detection ends dictation |
+| Car mic sends only silence | — | If the car's audio is all zeros for 2 s, or the service fails early, dictation falls back to the phone mic |
+
+Checked on an SM-G988B (Android 13): the 1.0.4 streamed path opens, the recognizer is ready in about 0.1 s, and it now listens for the full 7 s instead of 1.7 s. The words themselves couldn't be checked from here: a PC speaker reached the phone too quietly for Google's own phone dictation as well. Settings → Car voice & speed now shows both permissions, the last dictation result, a streamed-dictation test and a log. The same log is written to `Android/data/com.claudeauto/files/car_diag.txt`; it never contains the spoken words.
+
+Still to confirm in the car: speaking a prompt, music pausing, and the driving reactions.
+
 ## Not tested here (and why)
 
 - **Android Auto head unit / Desktop Head Unit**: neither the DHU nor an emulator image with the Android Auto app was available. Car-specific paths (the host's surface, `CarAudioRecord` car mic, speed-based video blocking, action-strip taps) still need a run in your car or the DHU.

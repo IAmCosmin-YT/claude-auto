@@ -45,7 +45,7 @@ class VoiceController(
     private var appendTo = ""
 
     /** Starts listening. When [append] is true the new words are added to the current draft. */
-    fun listen(carContext: CarContext?, append: Boolean = false) {
+    fun listen(carContext: CarContext?, append: Boolean = false, pipeTest: Boolean = false) {
         countdown?.cancel()
         speaker.stop()
         appendTo = if (append) _ui.value.text.trim() else ""
@@ -57,7 +57,9 @@ class VoiceController(
             override fun onLevel(level: Float) { _ui.value = _ui.value.copy(level = level) }
             override fun onFinal(text: String) {
                 chat.restoreRemoteActivity()
-                review(join(appendTo, text))
+                // A test from Settings shows what was heard but never sends it to Claude.
+                if (pipeTest) _ui.value = VoiceUi(VoicePhase.ERROR, text = text, error = "Test OK — heard it fine.")
+                else review(join(appendTo, text))
             }
             override fun onError(message: String) {
                 chat.restoreRemoteActivity()
@@ -65,7 +67,7 @@ class VoiceController(
                 _ui.value = VoiceUi(VoicePhase.ERROR, error = message)
                 scope.launch { delay(3500); if (_ui.value.phase == VoicePhase.ERROR) _ui.value = VoiceUi() }
             }
-        })
+        }, pipeTest)
     }
 
     private fun join(a: String, b: String) = listOf(a, b).filter { it.isNotBlank() }.joinToString(" ")
