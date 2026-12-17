@@ -18,6 +18,9 @@
     <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
     <!-- Vehicle speed: glanceable layout and video pause while driving. -->
     <uses-permission android:name="com.google.android.gms.permission.CAR_SPEED" />
+    <!-- Only for the phone's GPS speed when the car doesn't share its speed. Never stored or sent. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <queries>
         <intent>

@@ -85,6 +85,9 @@ class MainActivity : ComponentActivity() {
         val wanted = buildList {
             add(Manifest.permission.RECORD_AUDIO)
             add(CAR_SPEED) // lets Android Auto share the car's speed (Claude's driving reactions)
+            // GPS speed for cars that don't share theirs. Used only for the speed, never stored or sent.
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
             if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
         }.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
         if (wanted.isNotEmpty()) permissions.launch(wanted.toTypedArray())

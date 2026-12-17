@@ -91,7 +91,9 @@ Reported from the car: dictation heard nothing, music kept playing after the mic
 
 Checked on an SM-G988B (Android 13): the 1.0.4 streamed path opens, the recognizer is ready in about 0.1 s, and it now listens for the full 7 s instead of 1.7 s. The words themselves couldn't be checked from here: a PC speaker reached the phone too quietly for Google's own phone dictation as well. Settings → Car voice & speed now shows both permissions, the last dictation result, a streamed-dictation test and a log. The same log is written to `Android/data/com.claudeauto/files/car_diag.txt`; it never contains the spoken words.
 
-Still to confirm in the car: speaking a prompt, music pausing, and the driving reactions.
+Confirmed in the car (17 Dec): dictation works.
+
+The driving reactions still didn't show: the car's log said *"car reports speed as not supported"*. Many cars don't share their speed with apps. 1.0.5 falls back to the phone's GPS speed (it needs the precise location permission). The car's own speed is still preferred whenever it reports one. Location is used only for the speed: it is never stored or sent. Still to confirm in the car.
 
 ## Not tested here (and why)
 

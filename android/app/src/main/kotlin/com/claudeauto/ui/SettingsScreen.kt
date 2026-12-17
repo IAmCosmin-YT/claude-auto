@@ -281,10 +281,15 @@ private fun CarVoiceCard() {
         refresh.let { }
         val micOk = granted(android.Manifest.permission.RECORD_AUDIO)
         val speedOk = granted("com.google.android.gms.permission.CAR_SPEED")
+        val gpsOk = granted(android.Manifest.permission.ACCESS_FINE_LOCATION)
         KeyValue("Microphone permission", if (micOk) "allowed" else "off", if (micOk) C.Green else C.Red)
         KeyValue("Car speed permission", if (speedOk) "allowed" else "off", if (speedOk) C.Green else C.Red)
-        if (!micOk || !speedOk) {
-            Button(onClick = { ask.launch(arrayOf(android.Manifest.permission.RECORD_AUDIO, "com.google.android.gms.permission.CAR_SPEED")) }) { Text("Allow microphone and car speed") }
+        KeyValue("GPS speed (precise location)", if (gpsOk) "allowed" else "off", if (gpsOk) C.Green else C.Red)
+        Text("Many cars don't share their speed with apps. Then the phone's GPS speed drives Claude's driving reactions. " +
+            "Location is used only for the speed: never stored or sent.", color = C.Muted, fontSize = 12.sp)
+        if (!micOk || !speedOk || !gpsOk) {
+            Button(onClick = { ask.launch(arrayOf(android.Manifest.permission.RECORD_AUDIO, "com.google.android.gms.permission.CAR_SPEED",
+                android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }) { Text("Allow microphone, speed and location") }
             if (activity == null) Text("Open this screen from the Claude Auto app to allow them.", color = C.Muted, fontSize = 12.sp)
         }
         KeyValue("Speed sensor", speed)
