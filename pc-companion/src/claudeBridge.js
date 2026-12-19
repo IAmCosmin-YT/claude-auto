@@ -96,10 +96,11 @@ export class ClaudeBridge extends EventEmitter {
       mcpServers: { [MCP_NAME]: capture },
       permissionMode: cfg.permissionMode || 'acceptEdits',
       disallowedTools: ['AskUserQuestion'],
-      canUseTool: (name, input, opts) => this.canUseTool(name, input, opts),
       abortController,
       stderr: (d) => { if (process.env.CLAUDE_AUTO_DEBUG) process.stderr.write(`[claude] ${d}`); },
     };
+    // "Never ask" approves every action before the callback runs, and the SDK warns about it.
+    if (options.permissionMode !== 'bypassPermissions') options.canUseTool = (name, input, opts) => this.canUseTool(name, input, opts);
     if (cfg.model) options.model = cfg.model;
     if (cfg.effort) options.effort = cfg.effort;
     if (this.sessionId) options.resume = this.sessionId;
